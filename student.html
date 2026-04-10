@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>발표 평가</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    padding: 16px;
+    padding-bottom: 40px;
+    min-height: 100%;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #6e6e73;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #6e6e73;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  label { display: block; font-size: 13px; color: #6e6e73; margin-bottom: 6px; font-weight: 500; }
+  input, select, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #e5e5ea;
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    background: white;
+    color: #1d1d1f;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #007aff;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  .row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .row > div { flex: 1; }
+  .full { margin-bottom: 14px; }
+  .btn {
+    width: 100%;
+    padding: 16px;
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { background: #c7c7cc; cursor: not-allowed; }
+  .btn-secondary { background: #e5e5ea; color: #1d1d1f; margin-top: 10px; }
+
+  .user-badge {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #007aff;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .user-badge button {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .presenter-list { display: flex; flex-direction: column; gap: 8px; }
+  .presenter-item {
+    padding: 14px 16px;
+    background: #f5f5f7;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.15s;
+  }
+  .presenter-item:active { transform: scale(0.98); }
+  .presenter-item.done {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+  .presenter-item.done::after {
+    content: "✓ 평가완료";
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .presenter-name { font-size: 16px; font-weight: 500; }
+  .presenter-group { font-size: 12px; color: #6e6e73; }
+  .presenter-item.done .presenter-group { color: #4caf50; }
+
+  .grade-row { margin-bottom: 18px; }
+  .grade-label {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #1d1d1f;
+  }
+  .grade-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .grade-btn {
+    padding: 16px 0;
+    border: 2px solid #e5e5ea;
+    background: white;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    color: #1d1d1f;
+    transition: all 0.15s;
+  }
+  .grade-btn:active { transform: scale(0.95); }
+  .grade-btn.selected {
+    background: #007aff;
+    color: white;
+    border-color: #007aff;
+  }
+  .grade-desc {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 10px;
+    color: #8e8e93;
+    text-align: center;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #8e8e93;
+    font-size: 14px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1d1d1f;
+    color: white;
+    padding: 14px 24px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform 0.3s;
+    z-index: 1000;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: #ff3b30; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 발표 평가</h1>
+  <p class="subtitle">친구들의 발표를 잘 듣고 평가해주세요</p>
+
+  <!-- 1단계: 학생 정보 입력 -->
+  <div id="login-card" class="card">
+    <div class="card-title">내 정보</div>
+    <div class="row">
+      <div>
+        <label>반</label>
+        <input type="number" id="class-num" placeholder="예: 3" min="1" max="20">
+      </div>
+      <div>
+        <label>번호</label>
+        <input type="number" id="student-num" placeholder="예: 15" min="1" max="50">
+      </div>
+    </div>
+    <div class="full">
+      <label>이름</label>
+      <input type="text" id="student-name" placeholder="홍길동">
+    </div>
+    <button class="btn" id="login-btn">시작하기</button>
+  </div>
+
+  <!-- 2단계: 발표자 목록 -->
+  <div id="main-area" class="hidden">
+    <div class="user-badge">
+      <span id="user-info">-</span>
+      <button id="logout-btn">변경</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">발표자 선택</div>
+      <div id="presenter-list" class="presenter-list">
+        <div class="empty">발표자 목록을 불러오는 중...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3단계: 평가 화면 -->
+  <div id="evaluation-area" class="hidden">
+    <div class="user-badge">
+      <span id="eval-user-info">-</span>
+      <button id="back-btn">← 목록</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">평가 대상</div>
+      <div style="font-size: 20px; font-weight: 700;" id="target-name">-</div>
+      <div style="font-size: 13px; color: #6e6e73; margin-top: 4px;" id="target-group">-</div>
+    </div>
+
+    <div class="card">
+      <div class="grade-row">
+        <div class="grade-label">📚 내용 (이해하기 쉬웠나요?)</div>
+        <div class="grade-buttons" data-category="content">
+          <button class="grade-btn" data-grade="A">A</button>
+          <button class="grade-btn" data-grade="B">B</button>
+          <button class="grade-btn" data-grade="C">C</button>
+          <button class="grade-btn" data-grade="D">D</button>
+          <button class="grade-btn" data-grade="E">E</button>
+        </div>
+        <div class="grade-desc">
+          <span>매우우수</span><span>우수</span><span>보통</span><span>미흡</span><span>부족</span>
+        </div>
+      </div>
+
+      <div class="grade-row">
+        <div class="grade-label">🗣 전달력 (목소리·태도)</div>
+        <div class="grade-buttons" data-category="delivery">
+          <button class="grade-btn" data-grade="A">A</button>
+          <button class="grade-btn" data-grade="B">B</button>
+          <button class="grade-btn" data-grade="C">C</button>
+          <button class="grade-btn" data-grade="D">D</button>
+          <button class="grade-btn" data-grade="E">E</button>
+        </div>
+        <div class="grade-desc">
+          <span>매우우수</span><span>우수</span><span>보통</span><span>미흡</span><span>부족</span>
+        </div>
+      </div>
+
+      <div class="grade-row" style="margin-bottom: 0;">
+        <div class="grade-label">📂 준비도 (자료·성의)</div>
+        <div class="grade-buttons" data-category="preparation">
+          <button class="grade-btn" data-grade="A">A</button>
+          <button class="grade-btn" data-grade="B">B</button>
+          <button class="grade-btn" data-grade="C">C</button>
+          <button class="grade-btn" data-grade="D">D</button>
+          <button class="grade-btn" data-grade="E">E</button>
+        </div>
+        <div class="grade-desc">
+          <span>매우우수</span><span>우수</span><span>보통</span><span>미흡</span><span>부족</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">한 줄 코멘트 *</div>
+      <textarea id="comment" placeholder="좋았던 점이나 개선할 점을 적어주세요"></textarea>
+    </div>
+
+    <button class="btn" id="submit-btn">제출하기</button>
+    <button class="btn btn-secondary" id="cancel-btn">취소</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getDatabase, ref, onValue, push, set, get } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDDrdC8EVADk5WjwFxRJK15xu1AePixYaU",
+  authDomain: "student-evaluation-49c70.firebaseapp.com",
+  databaseURL: "https://student-evaluation-49c70-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "student-evaluation-49c70",
+  storageBucket: "student-evaluation-49c70.firebasestorage.app",
+  messagingSenderId: "1002881293675",
+  appId: "1:1002881293675:web:3d512b8b5c642eb0a1402e"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// 상태
+let currentUser = null;
+let currentTarget = null;
+let presenters = {};
+let myEvaluations = {};
+let selectedGrades = { content: null, delivery: null, preparation: null };
+
+// DOM
+const $ = (id) => document.getElementById(id);
+const loginCard = $('login-card');
+const mainArea = $('main-area');
+const evalArea = $('evaluation-area');
+
+// Toast
+function toast(msg, isError = false) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 2200);
+}
+
+// localStorage에서 사용자 복구
+const saved = localStorage.getItem('eval-user');
+if (saved) {
+  try {
+    currentUser = JSON.parse(saved);
+    showMain();
+  } catch(e) {}
+}
+
+// 로그인
+$('login-btn').addEventListener('click', () => {
+  const cls = $('class-num').value.trim();
+  const num = $('student-num').value.trim();
+  const name = $('student-name').value.trim();
+  if (!cls || !num || !name) {
+    toast('모든 항목을 입력해주세요', true);
+    return;
+  }
+  currentUser = { class: cls, num: num, name: name, id: `${cls}-${num}-${name}` };
+  localStorage.setItem('eval-user', JSON.stringify(currentUser));
+  showMain();
+});
+
+$('logout-btn').addEventListener('click', () => {
+  if (confirm('정보를 다시 입력하시겠어요?')) {
+    localStorage.removeItem('eval-user');
+    currentUser = null;
+    mainArea.classList.add('hidden');
+    loginCard.classList.remove('hidden');
+  }
+});
+
+function showMain() {
+  loginCard.classList.add('hidden');
+  evalArea.classList.add('hidden');
+  mainArea.classList.remove('hidden');
+  $('user-info').textContent = `${currentUser.class}반 ${currentUser.num}번 ${currentUser.name}`;
+  loadPresenters();
+  loadMyEvaluations();
+}
+
+// 발표자 목록 실시간 로드
+function loadPresenters() {
+  const presentersRef = ref(db, 'presenters');
+  onValue(presentersRef, (snapshot) => {
+    presenters = snapshot.val() || {};
+    renderPresenters();
+  });
+}
+
+// 내가 평가한 목록 로드
+function loadMyEvaluations() {
+  const evalRef = ref(db, 'evaluations');
+  onValue(evalRef, (snapshot) => {
+    const all = snapshot.val() || {};
+    myEvaluations = {};
+    Object.entries(all).forEach(([presenterId, evals]) => {
+      Object.values(evals).forEach(ev => {
+        if (ev.evaluatorId === currentUser.id) {
+          myEvaluations[presenterId] = true;
+        }
+      });
+    });
+    renderPresenters();
+  });
+}
+
+function renderPresenters() {
+  const list = $('presenter-list');
+  const entries = Object.entries(presenters);
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="empty">아직 등록된 발표자가 없습니다</div>';
+    return;
+  }
+  list.innerHTML = '';
+  entries.forEach(([id, p]) => {
+    const item = document.createElement('div');
+    item.className = 'presenter-item' + (myEvaluations[id] ? ' done' : '');
+    item.innerHTML = `
+      <div>
+        <div class="presenter-name">${escapeHtml(p.name)}</div>
+        <div class="presenter-group">${escapeHtml(p.group || '')}</div>
+      </div>
+    `;
+    item.addEventListener('click', () => {
+      if (myEvaluations[id]) {
+        toast('이미 평가한 발표자입니다');
+        return;
+      }
+      openEvaluation(id, p);
+    });
+    list.appendChild(item);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// 평가 화면 열기
+function openEvaluation(id, p) {
+  currentTarget = { id, ...p };
+  selectedGrades = { content: null, delivery: null, preparation: null };
+  $('comment').value = '';
+  document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+  $('target-name').textContent = p.name;
+  $('target-group').textContent = p.group || '';
+  $('eval-user-info').textContent = `${currentUser.class}반 ${currentUser.num}번 ${currentUser.name}`;
+  mainArea.classList.add('hidden');
+  evalArea.classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+// 등급 선택
+document.querySelectorAll('.grade-buttons').forEach(group => {
+  const category = group.dataset.category;
+  group.querySelectorAll('.grade-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      group.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedGrades[category] = btn.dataset.grade;
+    });
+  });
+});
+
+$('cancel-btn').addEventListener('click', () => {
+  evalArea.classList.add('hidden');
+  mainArea.classList.remove('hidden');
+});
+$('back-btn').addEventListener('click', () => {
+  evalArea.classList.add('hidden');
+  mainArea.classList.remove('hidden');
+});
+
+// 제출
+$('submit-btn').addEventListener('click', async () => {
+  if (!selectedGrades.content || !selectedGrades.delivery || !selectedGrades.preparation) {
+    toast('모든 항목에 등급을 선택해주세요', true);
+    return;
+  }
+  const comment = $('comment').value.trim();
+  if (!comment) {
+    toast('코멘트를 입력해주세요', true);
+    return;
+  }
+  $('submit-btn').disabled = true;
+  try {
+    const evalRef = ref(db, `evaluations/${currentTarget.id}`);
+    const newEval = push(evalRef);
+    await set(newEval, {
+      evaluatorId: currentUser.id,
+      evaluatorClass: currentUser.class,
+      evaluatorNum: currentUser.num,
+      evaluatorName: currentUser.name,
+      content: selectedGrades.content,
+      delivery: selectedGrades.delivery,
+      preparation: selectedGrades.preparation,
+      comment: comment,
+      timestamp: Date.now()
+    });
+    toast('✓ 제출 완료!');
+    setTimeout(() => {
+      evalArea.classList.add('hidden');
+      mainArea.classList.remove('hidden');
+      $('submit-btn').disabled = false;
+    }, 800);
+  } catch(e) {
+    console.error(e);
+    toast('제출 실패. 다시 시도해주세요', true);
+    $('submit-btn').disabled = false;
+  }
+});
+</script>
+</body>
+</html>

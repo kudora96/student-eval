@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>발표자 관리</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .container { max-width: 800px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  h1 { font-size: 26px; font-weight: 700; }
+  .btn {
+    padding: 10px 18px;
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:hover { background: #0066d6; }
+  .btn-secondary { background: #e5e5ea; color: #1d1d1f; }
+  .btn-secondary:hover { background: #d1d1d6; }
+  .btn-danger { background: #ff3b30; padding: 6px 12px; font-size: 12px; }
+  .btn-danger:hover { background: #d70015; }
+
+  .card {
+    background: white;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 20px;
+  }
+  .card-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .card-desc { font-size: 13px; color: #6e6e73; margin-bottom: 16px; line-height: 1.5; }
+
+  .form-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .form-row input { flex: 1; }
+  input, textarea {
+    padding: 12px 14px;
+    border: 1.5px solid #e5e5ea;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    width: 100%;
+  }
+  input:focus, textarea:focus { outline: none; border-color: #007aff; }
+  textarea { resize: vertical; min-height: 120px; font-family: -apple-system, "Apple SD Gothic Neo", monospace; }
+
+  .presenter-list { display: flex; flex-direction: column; gap: 8px; }
+  .presenter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: #f5f5f7;
+    border-radius: 10px;
+  }
+  .p-info { display: flex; gap: 12px; align-items: center; }
+  .p-group { background: #007aff; color: white; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+  .p-group.empty { background: #c7c7cc; }
+  .p-name { font-size: 15px; font-weight: 500; }
+
+  .empty { text-align: center; padding: 30px; color: #8e8e93; font-size: 14px; }
+  .url-box {
+    background: #f5f5f7;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-family: monospace;
+    font-size: 13px;
+    word-break: break-all;
+    margin-top: 8px;
+    border: 1.5px dashed #c7c7cc;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>👥 발표자 관리</h1>
+    <button class="btn btn-secondary" onclick="location.href='teacher.html'">← 대시보드</button>
+  </header>
+
+  <div class="card">
+    <div class="card-title">📌 학생 접속 주소</div>
+    <div class="card-desc">아래 주소를 학생들에게 공유하세요. (QR코드로 만들면 더 편해요)</div>
+    <div class="url-box" id="student-url">student.html</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">➕ 발표자 한 명 추가</div>
+    <div class="form-row">
+      <input type="text" id="add-name" placeholder="이름 (예: 홍길동)">
+      <input type="text" id="add-group" placeholder="조 (예: 1조)" style="max-width: 150px;">
+      <button class="btn" id="add-btn">추가</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 한 번에 여러 명 추가</div>
+    <div class="card-desc">
+      한 줄에 한 명씩 입력하세요. 형식: <strong>이름, 조</strong> (조는 생략 가능)<br>
+      예시:<br>
+      <code style="background:#f0f0f3;padding:2px 6px;border-radius:4px;">홍길동, 1조</code>
+      <code style="background:#f0f0f3;padding:2px 6px;border-radius:4px;">김철수, 1조</code>
+      <code style="background:#f0f0f3;padding:2px 6px;border-radius:4px;">이영희, 2조</code>
+    </div>
+    <textarea id="bulk-input" placeholder="홍길동, 1조&#10;김철수, 1조&#10;이영희, 2조&#10;박민수, 2조"></textarea>
+    <button class="btn" id="bulk-btn" style="margin-top: 12px;">일괄 추가</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📝 등록된 발표자 (<span id="count">0</span>명)</div>
+    <div id="list" class="presenter-list">
+      <div class="empty">아직 등록된 발표자가 없습니다</div>
+    </div>
+    <button class="btn btn-secondary" id="clear-all-btn" style="margin-top: 16px; width: 100%;">전체 삭제</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDDrdC8EVADk5WjwFxRJK15xu1AePixYaU",
+  authDomain: "student-evaluation-49c70.firebaseapp.com",
+  databaseURL: "https://student-evaluation-49c70-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "student-evaluation-49c70",
+  storageBucket: "student-evaluation-49c70.firebasestorage.app",
+  messagingSenderId: "1002881293675",
+  appId: "1:1002881293675:web:3d512b8b5c642eb0a1402e"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const $ = (id) => document.getElementById(id);
+
+// 학생 접속 URL 표시
+const baseUrl = location.href.replace(/admin\.html.*$/, '');
+$('student-url').textContent = baseUrl + 'student.html';
+
+let presenters = {};
+
+onValue(ref(db, 'presenters'), (snap) => {
+  presenters = snap.val() || {};
+  render();
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render() {
+  const entries = Object.entries(presenters);
+  $('count').textContent = entries.length;
+  const list = $('list');
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="empty">아직 등록된 발표자가 없습니다</div>';
+    return;
+  }
+  // 조 → 이름 순으로 정렬
+  entries.sort((a, b) => {
+    const ga = a[1].group || 'zzz';
+    const gb = b[1].group || 'zzz';
+    if (ga !== gb) return ga.localeCompare(gb);
+    return (a[1].name || '').localeCompare(b[1].name || '');
+  });
+  list.innerHTML = '';
+  entries.forEach(([id, p]) => {
+    const row = document.createElement('div');
+    row.className = 'presenter-row';
+    row.innerHTML = `
+      <div class="p-info">
+        <span class="p-group ${p.group ? '' : 'empty'}">${escapeHtml(p.group || '없음')}</span>
+        <span class="p-name">${escapeHtml(p.name)}</span>
+      </div>
+      <button class="btn btn-danger" data-id="${id}">삭제</button>
+    `;
+    row.querySelector('button').addEventListener('click', async () => {
+      if (confirm(`"${p.name}" 발표자를 삭제하시겠어요?\n(이 발표자에 대한 평가도 모두 삭제됩니다)`)) {
+        await remove(ref(db, `presenters/${id}`));
+        await remove(ref(db, `evaluations/${id}`));
+      }
+    });
+    list.appendChild(row);
+  });
+}
+
+// 한 명 추가
+$('add-btn').addEventListener('click', async () => {
+  const name = $('add-name').value.trim();
+  const group = $('add-group').value.trim();
+  if (!name) {
+    alert('이름을 입력해주세요');
+    return;
+  }
+  const newRef = push(ref(db, 'presenters'));
+  await set(newRef, { name, group });
+  $('add-name').value = '';
+  $('add-name').focus();
+});
+
+// 엔터키로 추가
+$('add-name').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('add-btn').click();
+});
+$('add-group').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('add-btn').click();
+});
+
+// 일괄 추가
+$('bulk-btn').addEventListener('click', async () => {
+  const text = $('bulk-input').value.trim();
+  if (!text) {
+    alert('내용을 입력해주세요');
+    return;
+  }
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+  let added = 0;
+  for (const line of lines) {
+    const parts = line.split(',').map(p => p.trim());
+    const name = parts[0];
+    const group = parts[1] || '';
+    if (!name) continue;
+    const newRef = push(ref(db, 'presenters'));
+    await set(newRef, { name, group });
+    added++;
+  }
+  $('bulk-input').value = '';
+  alert(`${added}명이 추가되었습니다`);
+});
+
+// 전체 삭제
+$('clear-all-btn').addEventListener('click', async () => {
+  if (!confirm('모든 발표자를 삭제하시겠어요?\n(평가 데이터도 함께 삭제됩니다)')) return;
+  if (!confirm('정말로 모두 삭제할까요? 이 작업은 되돌릴 수 없습니다.')) return;
+  await remove(ref(db, 'presenters'));
+  await remove(ref(db, 'evaluations'));
+});
+</script>
+</body>
+</html>

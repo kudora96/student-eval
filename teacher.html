@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>발표 평가 - 선생님 대시보드</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 { font-size: 26px; font-weight: 700; }
+  .header-actions { display: flex; gap: 10px; }
+  .btn {
+    padding: 10px 18px;
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:hover { background: #0066d6; }
+  .btn-secondary { background: #e5e5ea; color: #1d1d1f; }
+  .btn-secondary:hover { background: #d1d1d6; }
+  .btn-danger { background: #ff3b30; }
+  .btn-danger:hover { background: #d70015; }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: white;
+    padding: 18px 20px;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .stat-label { font-size: 12px; color: #6e6e73; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+
+  .presenters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 16px;
+  }
+  .presenter-card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .presenter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f0f0f3;
+  }
+  .presenter-name { font-size: 19px; font-weight: 700; }
+  .presenter-group { font-size: 13px; color: #6e6e73; margin-top: 2px; }
+  .eval-count {
+    background: #007aff;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .eval-count.zero { background: #c7c7cc; }
+
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .score-item {
+    text-align: center;
+    background: #f5f5f7;
+    padding: 12px 6px;
+    border-radius: 10px;
+  }
+  .score-label { font-size: 11px; color: #6e6e73; font-weight: 600; }
+  .score-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .score-value.A { color: #34c759; }
+  .score-value.B { color: #5ac8fa; }
+  .score-value.C { color: #ffcc00; }
+  .score-value.D { color: #ff9500; }
+  .score-value.E { color: #ff3b30; }
+  .score-value.empty { color: #c7c7cc; }
+
+  .total-score {
+    text-align: center;
+    background: linear-gradient(135deg, #007aff, #5ac8fa);
+    color: white;
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+  .total-label { font-size: 11px; opacity: 0.9; font-weight: 600; }
+  .total-value { font-size: 26px; font-weight: 700; margin-top: 2px; }
+
+  .distribution { margin-bottom: 14px; }
+  .dist-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; }
+  .dist-label { width: 60px; color: #6e6e73; font-weight: 600; }
+  .dist-bar-bg { flex: 1; height: 16px; background: #f0f0f3; border-radius: 8px; overflow: hidden; }
+  .dist-bar { height: 100%; background: #007aff; transition: width 0.3s; }
+  .dist-num { width: 24px; text-align: right; color: #6e6e73; }
+
+  .comments-toggle {
+    width: 100%;
+    background: #f5f5f7;
+    border: none;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d1d1f;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .comments-toggle:hover { background: #ebebef; }
+  .comments {
+    margin-top: 10px;
+    max-height: 250px;
+    overflow-y: auto;
+    display: none;
+  }
+  .comments.open { display: block; }
+  .comment-item {
+    background: #f5f5f7;
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .comment-meta {
+    font-size: 11px;
+    color: #6e6e73;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .comment-grades {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .comment-grade {
+    background: white;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 10px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #8e8e93;
+    background: white;
+    border-radius: 16px;
+  }
+  .empty-state a { color: #007aff; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>📊 발표 평가 대시보드</h1>
+      <div style="font-size: 13px; color: #6e6e73; margin-top: 4px;">실시간 업데이트 중 · <span id="last-update">-</span></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="location.href='admin.html'">발표자 관리</button>
+      <button class="btn" id="csv-btn">CSV 다운로드</button>
+      <button class="btn btn-danger" id="reset-btn">평가 초기화</button>
+    </div>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">발표자</div>
+      <div class="stat-value" id="stat-presenters">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">총 평가 수</div>
+      <div class="stat-value" id="stat-evals">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">참여 학생</div>
+      <div class="stat-value" id="stat-students">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">전체 평균</div>
+      <div class="stat-value" id="stat-avg">-</div>
+    </div>
+  </div>
+
+  <div id="grid" class="presenters-grid">
+    <div class="empty-state">
+      등록된 발표자가 없습니다.<br><br>
+      <a href="admin.html">발표자 관리 페이지</a>에서 발표자를 먼저 등록해주세요.
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getDatabase, ref, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDDrdC8EVADk5WjwFxRJK15xu1AePixYaU",
+  authDomain: "student-evaluation-49c70.firebaseapp.com",
+  databaseURL: "https://student-evaluation-49c70-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "student-evaluation-49c70",
+  storageBucket: "student-evaluation-49c70.firebasestorage.app",
+  messagingSenderId: "1002881293675",
+  appId: "1:1002881293675:web:3d512b8b5c642eb0a1402e"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const $ = (id) => document.getElementById(id);
+const gradeToScore = { A: 5, B: 4, C: 3, D: 2, E: 1 };
+const scoreToGrade = (s) => {
+  if (s >= 4.5) return 'A';
+  if (s >= 3.5) return 'B';
+  if (s >= 2.5) return 'C';
+  if (s >= 1.5) return 'D';
+  return 'E';
+};
+
+let presenters = {};
+let allEvaluations = {};
+
+onValue(ref(db, 'presenters'), (snap) => {
+  presenters = snap.val() || {};
+  render();
+});
+
+onValue(ref(db, 'evaluations'), (snap) => {
+  allEvaluations = snap.val() || {};
+  render();
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render() {
+  $('last-update').textContent = new Date().toLocaleTimeString('ko-KR');
+
+  const presenterIds = Object.keys(presenters);
+  $('stat-presenters').textContent = presenterIds.length;
+
+  let totalEvals = 0;
+  let totalScoreSum = 0;
+  let totalScoreCount = 0;
+  const evaluatorSet = new Set();
+
+  Object.values(allEvaluations).forEach(evals => {
+    Object.values(evals).forEach(e => {
+      totalEvals++;
+      evaluatorSet.add(e.evaluatorId);
+      totalScoreSum += gradeToScore[e.content] + gradeToScore[e.delivery] + gradeToScore[e.preparation];
+      totalScoreCount += 3;
+    });
+  });
+
+  $('stat-evals').textContent = totalEvals;
+  $('stat-students').textContent = evaluatorSet.size;
+  $('stat-avg').textContent = totalScoreCount > 0 ? (totalScoreSum / totalScoreCount).toFixed(2) : '-';
+
+  const grid = $('grid');
+  if (presenterIds.length === 0) {
+    grid.innerHTML = '<div class="empty-state">등록된 발표자가 없습니다.<br><br><a href="admin.html">발표자 관리 페이지</a>에서 발표자를 먼저 등록해주세요.</div>';
+    return;
+  }
+
+  grid.innerHTML = '';
+  presenterIds.forEach(pid => {
+    const p = presenters[pid];
+    const evals = allEvaluations[pid] ? Object.values(allEvaluations[pid]) : [];
+    const card = buildCard(pid, p, evals);
+    grid.appendChild(card);
+  });
+}
+
+function buildCard(pid, p, evals) {
+  const count = evals.length;
+
+  // 평균 계산
+  const calcAvg = (key) => {
+    if (count === 0) return null;
+    const sum = evals.reduce((s, e) => s + gradeToScore[e[key]], 0);
+    return sum / count;
+  };
+
+  const avgC = calcAvg('content');
+  const avgD = calcAvg('delivery');
+  const avgP = calcAvg('preparation');
+  const avgTotal = count > 0 ? (avgC + avgD + avgP) / 3 : null;
+
+  // 분포
+  const dist = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+  evals.forEach(e => {
+    [e.content, e.delivery, e.preparation].forEach(g => dist[g]++);
+  });
+  const distTotal = count * 3;
+
+  const card = document.createElement('div');
+  card.className = 'presenter-card';
+
+  const fmtGrade = (avg) => avg === null ? `<span class="score-value empty">-</span>` :
+    `<span class="score-value ${scoreToGrade(avg)}">${scoreToGrade(avg)}</span><div style="font-size:10px;color:#8e8e93;">${avg.toFixed(2)}</div>`;
+
+  card.innerHTML = `
+    <div class="presenter-header">
+      <div>
+        <div class="presenter-name">${escapeHtml(p.name)}</div>
+        <div class="presenter-group">${escapeHtml(p.group || '')}</div>
+      </div>
+      <div class="eval-count ${count === 0 ? 'zero' : ''}">${count}명 평가</div>
+    </div>
+
+    ${avgTotal !== null ? `
+    <div class="total-score">
+      <div class="total-label">종합 등급</div>
+      <div class="total-value">${scoreToGrade(avgTotal)} <span style="font-size:14px;opacity:0.9;">(${avgTotal.toFixed(2)})</span></div>
+    </div>
+    ` : ''}
+
+    <div class="scores">
+      <div class="score-item">
+        <div class="score-label">내용</div>
+        ${fmtGrade(avgC)}
+      </div>
+      <div class="score-item">
+        <div class="score-label">전달력</div>
+        ${fmtGrade(avgD)}
+      </div>
+      <div class="score-item">
+        <div class="score-label">준비도</div>
+        ${fmtGrade(avgP)}
+      </div>
+    </div>
+
+    ${count > 0 ? `
+    <div class="distribution">
+      ${['A','B','C','D','E'].map(g => `
+        <div class="dist-row">
+          <span class="dist-label">${g}등급</span>
+          <div class="dist-bar-bg"><div class="dist-bar" style="width:${distTotal > 0 ? (dist[g]/distTotal*100) : 0}%;background:${gradeColor(g)}"></div></div>
+          <span class="dist-num">${dist[g]}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <button class="comments-toggle" onclick="this.nextElementSibling.classList.toggle('open')">💬 코멘트 ${count}개 보기</button>
+    <div class="comments">
+      ${evals.slice().reverse().map(e => `
+        <div class="comment-item">
+          <div class="comment-meta">
+            <span>${escapeHtml(e.evaluatorClass)}반 ${escapeHtml(e.evaluatorNum)}번 ${escapeHtml(e.evaluatorName)}</span>
+            <span class="comment-grades">
+              <span class="comment-grade" style="color:${gradeColor(e.content)}">내용 ${e.content}</span>
+              <span class="comment-grade" style="color:${gradeColor(e.delivery)}">전달 ${e.delivery}</span>
+              <span class="comment-grade" style="color:${gradeColor(e.preparation)}">준비 ${e.preparation}</span>
+            </span>
+          </div>
+          <div>${escapeHtml(e.comment)}</div>
+        </div>
+      `).join('')}
+    </div>
+    ` : '<div style="text-align:center;color:#8e8e93;font-size:13px;padding:20px 0;">아직 평가가 없습니다</div>'}
+  `;
+  return card;
+}
+
+function gradeColor(g) {
+  return { A: '#34c759', B: '#5ac8fa', C: '#ffcc00', D: '#ff9500', E: '#ff3b30' }[g] || '#c7c7cc';
+}
+
+// CSV 다운로드
+$('csv-btn').addEventListener('click', () => {
+  const rows = [['발표자', '조', '평가자_반', '평가자_번호', '평가자_이름', '내용', '전달력', '준비도', '평균', '코멘트', '시각']];
+  Object.entries(allEvaluations).forEach(([pid, evals]) => {
+    const p = presenters[pid] || { name: '(삭제됨)', group: '' };
+    Object.values(evals).forEach(e => {
+      const avg = ((gradeToScore[e.content] + gradeToScore[e.delivery] + gradeToScore[e.preparation]) / 3).toFixed(2);
+      rows.push([
+        p.name, p.group || '',
+        e.evaluatorClass, e.evaluatorNum, e.evaluatorName,
+        e.content, e.delivery, e.preparation, avg,
+        e.comment,
+        new Date(e.timestamp).toLocaleString('ko-KR')
+      ]);
+    });
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `평가결과_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// 평가 초기화
+$('reset-btn').addEventListener('click', async () => {
+  if (!confirm('정말로 모든 평가 데이터를 삭제하시겠습니까?\n(발표자 목록은 유지됩니다)')) return;
+  if (!confirm('한 번 더 확인합니다. 모든 평가가 영구 삭제됩니다. 계속할까요?')) return;
+  await remove(ref(db, 'evaluations'));
+  alert('평가 데이터가 모두 삭제되었습니다.');
+});
+</script>
+</body>
+</html>
